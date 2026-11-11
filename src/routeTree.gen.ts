@@ -9,37 +9,17 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as SearchRouteImport } from './routes/search'
-import { Route as QuotationRouteImport } from './routes/quotation'
-import { Route as PrintedBillsRouteImport } from './routes/printed-bills'
-import { Route as DailyEntryRouteImport } from './routes/daily-entry'
-import { Route as BillingFormatRouteImport } from './routes/billing-format'
-import { Route as BillingRouteImport } from './routes/billing'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BillingRouteImport } from './routes/billing'
+import { Route as BillingFormatRouteImport } from './routes/billing-format'
+import { Route as DailyEntryRouteImport } from './routes/daily-entry'
+import { Route as PrintedBillsRouteImport } from './routes/printed-bills'
+import { Route as QuotationRouteImport } from './routes/quotation'
+import { Route as SearchRouteImport } from './routes/search'
 
-const SearchRoute = SearchRouteImport.update({
-  id: '/search',
-  path: '/search',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const QuotationRoute = QuotationRouteImport.update({
-  id: '/quotation',
-  path: '/quotation',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PrintedBillsRoute = PrintedBillsRouteImport.update({
-  id: '/printed-bills',
-  path: '/printed-bills',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DailyEntryRoute = DailyEntryRouteImport.update({
-  id: '/daily-entry',
-  path: '/daily-entry',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BillingFormatRoute = BillingFormatRouteImport.update({
-  id: '/billing-format',
-  path: '/billing-format',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BillingRoute = BillingRouteImport.update({
@@ -47,9 +27,29 @@ const BillingRoute = BillingRouteImport.update({
   path: '/billing',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const BillingFormatRoute = BillingFormatRouteImport.update({
+  id: '/billing-format',
+  path: '/billing-format',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DailyEntryRoute = DailyEntryRouteImport.update({
+  id: '/daily-entry',
+  path: '/daily-entry',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrintedBillsRoute = PrintedBillsRouteImport.update({
+  id: '/printed-bills',
+  path: '/printed-bills',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QuotationRoute = QuotationRouteImport.update({
+  id: '/quotation',
+  path: '/quotation',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SearchRoute = SearchRouteImport.update({
+  id: '/search',
+  path: '/search',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -123,39 +123,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/search': {
-      id: '/search'
-      path: '/search'
-      fullPath: '/search'
-      preLoaderRoute: typeof SearchRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/quotation': {
-      id: '/quotation'
-      path: '/quotation'
-      fullPath: '/quotation'
-      preLoaderRoute: typeof QuotationRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/printed-bills': {
-      id: '/printed-bills'
-      path: '/printed-bills'
-      fullPath: '/printed-bills'
-      preLoaderRoute: typeof PrintedBillsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/daily-entry': {
-      id: '/daily-entry'
-      path: '/daily-entry'
-      fullPath: '/daily-entry'
-      preLoaderRoute: typeof DailyEntryRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/billing-format': {
-      id: '/billing-format'
-      path: '/billing-format'
-      fullPath: '/billing-format'
-      preLoaderRoute: typeof BillingFormatRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/billing': {
@@ -165,11 +137,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BillingRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/billing-format': {
+      id: '/billing-format'
+      path: '/billing-format'
+      fullPath: '/billing-format'
+      preLoaderRoute: typeof BillingFormatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/daily-entry': {
+      id: '/daily-entry'
+      path: '/daily-entry'
+      fullPath: '/daily-entry'
+      preLoaderRoute: typeof DailyEntryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/printed-bills': {
+      id: '/printed-bills'
+      path: '/printed-bills'
+      fullPath: '/printed-bills'
+      preLoaderRoute: typeof PrintedBillsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/quotation': {
+      id: '/quotation'
+      path: '/quotation'
+      fullPath: '/quotation'
+      preLoaderRoute: typeof QuotationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/search': {
+      id: '/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof SearchRouteImport
       parentRoute: typeof rootRouteImport
     }
   }

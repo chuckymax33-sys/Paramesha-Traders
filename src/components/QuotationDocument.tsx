@@ -20,13 +20,12 @@ export function QuotationDocument({
       <div className="quote-document">
         <header className="company-header text-center">
           <h1 className="company-name">
-            SRI LAXMI NARASIMHA SUPER
-            <span className="block">SAND INDUSTRIES PRIVATE LIMITED</span>
+            SRI LAXMI NARASIMHA ENTERPRISES
           </h1>
           <p className="company-address">
-            SY. NO. 86.A, Deshmukhi, Pochampally, Yadadri-Bhuvanagiri 608601.
+             LB Nagar, Hyderabad, Telangana, India - 500074
           </p>
-          <p className="company-materials">ROBO SAND, 10MM , 20MM , P-SAND, 40MM , ETC .</p>
+          <p className="company-materials">RIVER SAND, ROBO SAND, 10MM , 20MM , P-SAND, 40MM , ETC .</p>
         </header>
 
         <div className="quote-body">
@@ -94,7 +93,7 @@ export function QuotationDocument({
               <div className="signature-rule" />
               <strong>PARAMESHA YADAV</strong>
               <span>Authorised Signatory</span>
-              <span>Mobile: 9908538555 · 9959315999</span>
+              <span className="phone-number">Mobile: 9908538555 · 9959315999</span>
             </div>
           </footer>
         </div>
@@ -375,6 +374,12 @@ export function QuotationDocument({
           color: #24336f;
           font-size: 11px;
           letter-spacing: 0.5px;
+        }
+
+        .phone-number {
+          color: #172033;
+          font-size: 12px;
+          font-weight: 600;
         }
 
         @page {
