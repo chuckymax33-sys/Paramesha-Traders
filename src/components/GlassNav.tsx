@@ -6,6 +6,7 @@ import { useStore } from "@/lib/store";
 const items = [
   { to: "/daily-entry", label: "Daily Entry", icon: ClipboardList },
   { to: "/billing", label: "Billing", icon: FileText },
+  { to: "/quotation", label: "Quotation", icon: FileText },
   { to: "/search", label: "Search", icon: Search },
   { to: "/printed-bills", label: "Printed Bills", icon: Printer },
 ] as const;

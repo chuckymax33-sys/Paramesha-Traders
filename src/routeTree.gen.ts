@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SearchRouteImport } from './routes/search'
+import { Route as QuotationRouteImport } from './routes/quotation'
 import { Route as PrintedBillsRouteImport } from './routes/printed-bills'
 import { Route as DailyEntryRouteImport } from './routes/daily-entry'
 import { Route as BillingFormatRouteImport } from './routes/billing-format'
@@ -19,6 +20,11 @@ import { Route as IndexRouteImport } from './routes/index'
 const SearchRoute = SearchRouteImport.update({
   id: '/search',
   path: '/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QuotationRoute = QuotationRouteImport.update({
+  id: '/quotation',
+  path: '/quotation',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrintedBillsRoute = PrintedBillsRouteImport.update({
@@ -53,6 +59,7 @@ export interface FileRoutesByFullPath {
   '/billing-format': typeof BillingFormatRoute
   '/daily-entry': typeof DailyEntryRoute
   '/printed-bills': typeof PrintedBillsRoute
+  '/quotation': typeof QuotationRoute
   '/search': typeof SearchRoute
 }
 export interface FileRoutesByTo {
@@ -61,6 +68,7 @@ export interface FileRoutesByTo {
   '/billing-format': typeof BillingFormatRoute
   '/daily-entry': typeof DailyEntryRoute
   '/printed-bills': typeof PrintedBillsRoute
+  '/quotation': typeof QuotationRoute
   '/search': typeof SearchRoute
 }
 export interface FileRoutesById {
@@ -70,6 +78,7 @@ export interface FileRoutesById {
   '/billing-format': typeof BillingFormatRoute
   '/daily-entry': typeof DailyEntryRoute
   '/printed-bills': typeof PrintedBillsRoute
+  '/quotation': typeof QuotationRoute
   '/search': typeof SearchRoute
 }
 export interface FileRouteTypes {
@@ -80,6 +89,7 @@ export interface FileRouteTypes {
     | '/billing-format'
     | '/daily-entry'
     | '/printed-bills'
+    | '/quotation'
     | '/search'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -88,6 +98,7 @@ export interface FileRouteTypes {
     | '/billing-format'
     | '/daily-entry'
     | '/printed-bills'
+    | '/quotation'
     | '/search'
   id:
     | '__root__'
@@ -96,6 +107,7 @@ export interface FileRouteTypes {
     | '/billing-format'
     | '/daily-entry'
     | '/printed-bills'
+    | '/quotation'
     | '/search'
   fileRoutesById: FileRoutesById
 }
@@ -105,6 +117,7 @@ export interface RootRouteChildren {
   BillingFormatRoute: typeof BillingFormatRoute
   DailyEntryRoute: typeof DailyEntryRoute
   PrintedBillsRoute: typeof PrintedBillsRoute
+  QuotationRoute: typeof QuotationRoute
   SearchRoute: typeof SearchRoute
 }
 
@@ -115,6 +128,13 @@ declare module '@tanstack/react-router' {
       path: '/search'
       fullPath: '/search'
       preLoaderRoute: typeof SearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/quotation': {
+      id: '/quotation'
+      path: '/quotation'
+      fullPath: '/quotation'
+      preLoaderRoute: typeof QuotationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/printed-bills': {
@@ -161,6 +181,7 @@ const rootRouteChildren: RootRouteChildren = {
   BillingFormatRoute: BillingFormatRoute,
   DailyEntryRoute: DailyEntryRoute,
   PrintedBillsRoute: PrintedBillsRoute,
+  QuotationRoute: QuotationRoute,
   SearchRoute: SearchRoute,
 }
 export const routeTree = rootRouteImport

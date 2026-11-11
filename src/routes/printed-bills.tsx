@@ -1,10 +1,20 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Eye, Printer, Download, Search as SearchIcon, FileText, X, Trash2 } from "lucide-react";
+import {
+  Eye,
+  Printer,
+  Download,
+  Search as SearchIcon,
+  FileText,
+  X,
+  Trash2,
+  Pencil,
+} from "lucide-react";
 import { AppLayout } from "@/components/AppLayout";
-import { useStore, type PrintedBill } from "@/lib/store";
+import { useStore, type PrintedBill, type Quotation } from "@/lib/store";
 import ParameshaInvoiceTemplate from "@/components/ParameshaInvoiceTemplate";
+import { QuotationDocument } from "@/components/QuotationDocument";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { repository } from "@/lib/repository";
@@ -12,7 +22,9 @@ import { repository } from "@/lib/repository";
 export const Route = createFileRoute("/printed-bills")({
   beforeLoad: async () => {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       if (!session) throw redirect({ to: "/" });
     } catch (err) {
       if (err && typeof err === "object" && "isRedirect" in err) throw err;
@@ -23,126 +35,317 @@ export const Route = createFileRoute("/printed-bills")({
   component: PrintedBills,
 });
 
+type Category = "gst" | "quotations";
+const QUOTATION_EDIT_STORAGE_KEY = "quotation:edit";
+
 function PrintedBills() {
-  const { deleteBill } = useStore();
+  const navigate = useNavigate();
+  const { deleteBill, deleteQuotation } = useStore();
+  const [category, setCategory] = useState<Category>("gst");
   const [q, setQ] = useState("");
-  const [viewing, setViewing] = useState<PrintedBill | null>(null);
+  const [viewingBill, setViewingBill] = useState<PrintedBill | null>(null);
+  const [viewingQuotation, setViewingQuotation] = useState<Quotation | null>(null);
   const [isPrinting, setIsPrinting] = useState(false);
   const [dbBills, setDbBills] = useState<PrintedBill[]>([]);
+  const [quotations, setQuotations] = useState<Quotation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const loadBills = async () => {
+  const loadRecords = async () => {
     setIsLoading(true);
-    const { data, error } = await repository.getPrintedBills();
-    if (error) {
-      toast.error("Failed to load bills");
-      console.error(error);
-    } else if (data) {
-      setDbBills(data);
+    const [billResult, quotationResult] = await Promise.all([
+      repository.getPrintedBills(),
+      repository.getQuotations(),
+    ]);
+
+    if (billResult.error) {
+      toast.error("Failed to load GST bills");
+      console.error(billResult.error);
+    } else if (billResult.data) {
+      setDbBills(billResult.data);
+    }
+
+    if (quotationResult.error) {
+      toast.error(
+        "Failed to load quotations. Apply quotation_migration.sql to your Supabase project.",
+      );
+      console.error(quotationResult.error);
+    } else if (quotationResult.data) {
+      setQuotations(quotationResult.data);
     }
     setIsLoading(false);
   };
 
   useEffect(() => {
-    loadBills();
+    loadRecords();
   }, []);
 
-  const downloadPDF = async (b: PrintedBill) => {
+  const downloadPDF = async (record: PrintedBill | Quotation, type: Category) => {
     setIsPrinting(true);
-    setViewing(b);
-    // Give it a moment to render in the DOM before capturing
-    setTimeout(async () => {
+    if (type === "gst") setViewingBill(record as PrintedBill);
+    else setViewingQuotation(record as Quotation);
+
+    window.setTimeout(async () => {
       try {
-        const element = document.querySelector(".invoice-shell");
-        if (element) {
-          const html2pdf = (await import("html2pdf.js")).default;
-          const opt = {
+        const element = document.querySelector(
+          type === "gst" ? ".invoice-shell" : "#quotation-pdf-preview",
+        );
+        if (!element) throw new Error("The document preview is not ready");
+
+        const html2pdf = (await import("html2pdf.js")).default;
+        const name =
+          type === "gst"
+            ? `invoice-${(record as PrintedBill).gstBillNumber || record.id.slice(0, 5)}.pdf`
+            : `quotation-${record.company.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-${record.id.slice(0, 5)}.pdf`;
+        await html2pdf()
+          .set({
             margin: 0,
-            filename: `invoice-${b.gstBillNumber || b.id.substring(0, 5)}.pdf`,
-            image: { type: 'jpeg' as const, quality: 0.98 },
+            filename: name,
+            image: { type: "jpeg" as const, quality: 0.98 },
             html2canvas: { scale: 2, useCORS: true },
-            pagebreak: { mode: 'legacy', after: '.print-page-break' },
-            jsPDF: { unit: 'mm' as const, format: 'a4' as const, orientation: 'portrait' as const }
-          };
-          await html2pdf().set(opt).from(element as HTMLElement).save();
-          toast.success("PDF downloaded successfully!");
-        }
-      } catch (err) {
-        console.error(err);
-        toast.error("Failed to generate PDF");
+            // @ts-expect-error html2pdf.js supports pagebreak but omits it from its type definition.
+            pagebreak: { mode: "legacy", after: ".print-page-break" },
+            jsPDF: { unit: "mm" as const, format: "a4" as const, orientation: "portrait" as const },
+          })
+          .from(element as HTMLElement)
+          .save();
+        toast.success("PDF downloaded successfully!");
+      } catch (error) {
+        console.error(error);
+        toast.error(error instanceof Error ? error.message : "Failed to generate PDF");
       } finally {
-        setViewing(null);
+        setViewingBill(null);
+        setViewingQuotation(null);
         setIsPrinting(false);
       }
     }, 400);
   };
 
-  const filtered = useMemo(() => dbBills.filter((b) =>
-    !q || b.gstBillNumber.toLowerCase().includes(q.toLowerCase()) || b.company.toLowerCase().includes(q.toLowerCase())
-  ), [dbBills, q]);
+  const filteredBills = useMemo(
+    () =>
+      dbBills.filter(
+        (bill) =>
+          !q ||
+          bill.gstBillNumber.toLowerCase().includes(q.toLowerCase()) ||
+          bill.company.toLowerCase().includes(q.toLowerCase()),
+      ),
+    [dbBills, q],
+  );
+
+  const filteredQuotations = useMemo(
+    () =>
+      quotations.filter(
+        (quotation) => !q || quotation.company.toLowerCase().includes(q.toLowerCase()),
+      ),
+    [quotations, q],
+  );
+
+  const closePreview = () => {
+    setViewingBill(null);
+    setViewingQuotation(null);
+  };
 
   return (
-    <AppLayout title="Printed Bills" subtitle="Reprint or download any past GST invoice.">
-      <div className="glass-card p-4 sm:p-5 mb-6 print:hidden">
-        <div className="relative">
-          <SearchIcon className="h-4 w-4 absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <input
-            value={q} onChange={(e) => setQ(e.target.value)}
-            placeholder="Search by GST bill number or company…"
-            className="glass-select pl-11"
-          />
+    <AppLayout title="Printed Bills" subtitle="View, reprint, or download saved documents.">
+      <div className="print:hidden">
+        <div className="glass-card p-2 mb-5 flex gap-2">
+          <button
+            onClick={() => {
+              setCategory("gst");
+              setQ("");
+            }}
+            className={`flex-1 rounded-2xl px-4 py-3 text-sm font-semibold transition-colors ${
+              category === "gst"
+                ? "bg-primary text-primary-foreground shadow-md"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            GST Bills <span className="ml-1 opacity-75">({dbBills.length})</span>
+          </button>
+          <button
+            onClick={() => {
+              setCategory("quotations");
+              setQ("");
+            }}
+            className={`flex-1 rounded-2xl px-4 py-3 text-sm font-semibold transition-colors ${
+              category === "quotations"
+                ? "bg-primary text-primary-foreground shadow-md"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Quotations <span className="ml-1 opacity-75">({quotations.length})</span>
+          </button>
+        </div>
+
+        <div className="glass-card p-4 sm:p-5 mb-6">
+          <div className="relative">
+            <SearchIcon className="h-4 w-4 absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder={
+                category === "gst"
+                  ? "Search by GST bill number or company…"
+                  : "Search quotations by company…"
+              }
+              className="glass-select pl-11"
+            />
+          </div>
         </div>
       </div>
 
-      {filtered.length === 0 ? (
-        <div className="glass-card p-12 text-center">
+      {isLoading ? (
+        <div className="glass-card p-12 text-center text-sm text-muted-foreground">
+          Loading saved documents...
+        </div>
+      ) : category === "gst" ? (
+        filteredBills.length === 0 ? (
+          <div className="glass-card p-12 text-center print:hidden">
+            <div className="mx-auto h-14 w-14 rounded-2xl bg-primary/10 grid place-items-center mb-4">
+              <FileText className="h-7 w-7 text-primary" />
+            </div>
+            <h3 className="text-lg font-semibold">No GST bills found</h3>
+            <p className="text-sm text-muted-foreground mt-1">
+              Generate an invoice from the Billing page and it will appear here.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 print:hidden">
+            {filteredBills.map((bill, index) => (
+              <motion.div
+                key={bill.id}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.04 }}
+                className="glass-card p-6 hover:-translate-y-1 hover:shadow-xl transition-all"
+              >
+                <div className="flex items-start justify-between mb-3">
+                  <div>
+                    <div className="text-xs text-muted-foreground uppercase tracking-wide">
+                      GST Bill
+                    </div>
+                    <div className="font-semibold text-lg">{bill.gstBillNumber}</div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-xs text-muted-foreground">Total</div>
+                    <div className="font-bold text-primary">
+                      ₹{bill.totalAmount.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
+                    </div>
+                  </div>
+                </div>
+                <div className="text-sm font-medium">{bill.company}</div>
+                <div className="text-xs text-muted-foreground mb-4">
+                  Printed on {bill.printDate}
+                </div>
+                <div className="flex gap-2 flex-wrap">
+                  <button
+                    onClick={() => setViewingBill(bill)}
+                    className="glass-button rounded-xl px-3 py-2 text-xs font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <Eye className="h-3.5 w-3.5" /> View
+                  </button>
+                  <button
+                    disabled={isPrinting}
+                    onClick={() => void downloadPDF(bill, "gst")}
+                    className="glass-button rounded-xl px-3 py-2 text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
+                  >
+                    <Download className="h-3.5 w-3.5" /> PDF
+                  </button>
+                  <button
+                    disabled={isPrinting}
+                    onClick={async () => {
+                      if (
+                        !window.confirm(
+                          "Are you sure you want to delete this bill? This cannot be undone.",
+                        )
+                      )
+                        return;
+                      try {
+                        await deleteBill(bill.id);
+                        await loadRecords();
+                        toast.success("Bill deleted");
+                      } catch (error) {
+                        console.error(error);
+                        toast.error("Failed to delete bill");
+                      }
+                    }}
+                    className="glass-button rounded-xl px-3 py-2 text-xs font-semibold inline-flex items-center gap-1.5 text-red-500 hover:text-red-600 disabled:opacity-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Delete
+                  </button>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        )
+      ) : filteredQuotations.length === 0 ? (
+        <div className="glass-card p-12 text-center print:hidden">
           <div className="mx-auto h-14 w-14 rounded-2xl bg-primary/10 grid place-items-center mb-4">
             <FileText className="h-7 w-7 text-primary" />
           </div>
-          <h3 className="text-lg font-semibold">No printed bills yet</h3>
-          <p className="text-sm text-muted-foreground mt-1">Generate an invoice from the Billing page and it will appear here.</p>
+          <h3 className="text-lg font-semibold">No quotations found</h3>
+          <p className="text-sm text-muted-foreground mt-1">
+            Save a quotation from the Quotation page and it will be available here.
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 print:hidden">
-          {filtered.map((b, i) => (
+          {filteredQuotations.map((quotation, index) => (
             <motion.div
-              key={b.id}
+              key={quotation.id}
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.04 }}
+              transition={{ delay: index * 0.04 }}
               className="glass-card p-6 hover:-translate-y-1 hover:shadow-xl transition-all"
             >
               <div className="flex items-start justify-between mb-3">
                 <div>
-                  <div className="text-xs text-muted-foreground uppercase tracking-wide">GST Bill</div>
-                  <div className="font-semibold text-lg">{b.gstBillNumber}</div>
+                  <div className="text-xs text-muted-foreground uppercase tracking-wide">
+                    Quotation
+                  </div>
+                  <div className="font-semibold text-lg">
+                    {new Date(`${quotation.date}T00:00:00`).toLocaleDateString("en-GB")}
+                  </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-xs text-muted-foreground">Total</div>
-                  <div className="font-bold text-primary">₹{b.totalAmount.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</div>
+                  <div className="text-xs text-muted-foreground">Materials</div>
+                  <div className="font-bold text-primary">{quotation.items.length}</div>
                 </div>
               </div>
-              <div className="text-sm font-medium">{b.company}</div>
-              <div className="text-xs text-muted-foreground mb-4">Printed on {b.printDate}</div>
+              <div className="text-sm font-medium">{quotation.company}</div>
+              <div className="text-xs text-muted-foreground mb-4">
+                Payment within {quotation.paymentDays} days
+              </div>
               <div className="flex gap-2 flex-wrap">
-                <button onClick={() => setViewing(b)} className="glass-button rounded-xl px-3 py-2 text-xs font-semibold inline-flex items-center gap-1.5">
+                <button
+                  onClick={() => setViewingQuotation(quotation)}
+                  className="glass-button rounded-xl px-3 py-2 text-xs font-semibold inline-flex items-center gap-1.5"
+                >
                   <Eye className="h-3.5 w-3.5" /> View
                 </button>
-                <button disabled={isPrinting} onClick={() => downloadPDF(b)} className="glass-button rounded-xl px-3 py-2 text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50">
-                  <Download className="h-3.5 w-3.5" /> PDF
+                <button
+                  onClick={() => {
+                    sessionStorage.setItem(QUOTATION_EDIT_STORAGE_KEY, JSON.stringify(quotation));
+                    void navigate({ to: "/quotation" });
+                  }}
+                  className="glass-button rounded-xl px-3 py-2 text-xs font-semibold inline-flex items-center gap-1.5"
+                >
+                  <Pencil className="h-3.5 w-3.5" /> Edit
                 </button>
-                <button disabled={isPrinting} onClick={async () => {
-                  if (window.confirm("Are you sure you want to delete this bill? This cannot be undone.")) {
+                <button
+                  disabled={isPrinting}
+                  onClick={async () => {
+                    if (!window.confirm("Delete this quotation? This cannot be undone.")) return;
                     try {
-                      await deleteBill(b.id);
-                      loadBills();
-                      toast.success("Bill deleted");
-                    } catch (err) {
-                      console.error(err);
-                      toast.error("Failed to delete bill");
+                      await deleteQuotation(quotation.id);
+                      await loadRecords();
+                      toast.success("Quotation deleted");
+                    } catch (error) {
+                      console.error(error);
+                      toast.error("Failed to delete quotation");
                     }
-                  }
-                }} className="glass-button rounded-xl px-3 py-2 text-xs font-semibold inline-flex items-center gap-1.5 text-red-500 hover:text-red-600 disabled:opacity-50">
+                  }}
+                  className="glass-button rounded-xl px-3 py-2 text-xs font-semibold inline-flex items-center gap-1.5 text-red-500 hover:text-red-600 disabled:opacity-50"
+                >
                   <Trash2 className="h-3.5 w-3.5" /> Delete
                 </button>
               </div>
@@ -152,39 +355,98 @@ function PrintedBills() {
       )}
 
       <AnimatePresence>
-        {viewing && (
+        {(viewingBill || viewingQuotation) && (
           <motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 flex justify-center items-start pt-8 pb-16 overflow-y-auto print:static print:p-0 print:m-0 print:bg-white print:block print:overflow-visible"
             style={{ background: "rgba(15, 30, 60, 0.3)", backdropFilter: "blur(8px)" }}
-            onClick={() => setViewing(null)}
+            onClick={closePreview}
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 16 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95 }}
               className="glass-strong rounded-3xl w-[230mm] max-w-[95vw] p-4 sm:p-8 relative print:shadow-none print:bg-white print:border-0 print:rounded-none print:w-full print:max-w-none overflow-x-auto print:overflow-visible print:p-0 print:m-0"
-              onClick={(e) => e.stopPropagation()}
+              onClick={(event) => event.stopPropagation()}
             >
-              <button onClick={() => setViewing(null)} className="absolute top-4 right-4 z-50 glass-button rounded-full h-9 w-9 grid place-items-center print:hidden">
-                <X className="h-4 w-4" />
-              </button>
-              <div id="printed-invoice-preview" className="bg-white print:w-full">
-                <ParameshaInvoiceTemplate
-                  invoiceNo={viewing.gstBillNumber}
-                  invoiceDate={new Date(viewing.printDate).toLocaleDateString("en-GB")}
-                  customerName={viewing.company}
-                  address={viewing.address || ""}
-                  partyGstinNo={viewing.partyGstinNo || ""}
-                  partyState="TELANGANA"
-                  partyStateCode="36"
-                  items={viewing.rows}
-                />
+              <div className="absolute right-4 top-4 z-50 flex gap-2 print:hidden">
+                <button
+                  onClick={() => window.print()}
+                  className="glass-button rounded-full h-9 px-3 inline-flex items-center gap-2 text-xs font-semibold"
+                  aria-label="Print document"
+                >
+                  <Printer className="h-4 w-4" /> Print
+                </button>
+                <button
+                  onClick={closePreview}
+                  className="glass-button rounded-full h-9 w-9 grid place-items-center"
+                  aria-label="Close preview"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div id="printed-document">
+                {viewingBill && (
+                  <div id="printed-invoice-preview" className="bg-white print:w-full">
+                    <ParameshaInvoiceTemplate
+                      invoiceNo={viewingBill.gstBillNumber}
+                      invoiceDate={new Date(viewingBill.printDate).toLocaleDateString("en-GB")}
+                      customerName={viewingBill.company}
+                      address={viewingBill.address || ""}
+                      partyGstinNo={viewingBill.partyGstinNo || ""}
+                      partyState="TELANGANA"
+                      partyStateCode="36"
+                      items={viewingBill.rows}
+                    />
+                  </div>
+                )}
+                {viewingQuotation && (
+                  <div id="quotation-pdf-preview">
+                    <QuotationDocument
+                      date={viewingQuotation.date}
+                      company={viewingQuotation.company}
+                      address={viewingQuotation.address}
+                      paymentDays={viewingQuotation.paymentDays}
+                      items={viewingQuotation.items}
+                    />
+                  </div>
+                )}
               </div>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
+      {/* @ts-expect-error styled-jsx adds jsx and global props */}
+      <style jsx global>{`
+        @media print {
+          @page {
+            size: A4 portrait;
+            margin: 0;
+          }
+
+          body * {
+            visibility: hidden !important;
+          }
+
+          #printed-document,
+          #printed-document * {
+            visibility: visible !important;
+          }
+
+          #printed-document {
+            position: absolute !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 210mm !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: visible !important;
+            background: white !important;
+          }
+        }
+      `}</style>
     </AppLayout>
   );
 }

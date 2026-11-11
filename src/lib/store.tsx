@@ -2,6 +2,11 @@ import { createContext, useContext, useState, useEffect, type ReactNode } from "
 import { supabase } from "./supabase";
 import { createEntryFn, updateEntryFn, deleteEntryFn } from "./api/entries.functions";
 import { createBillFn, deleteBillFn } from "./api/bills.functions";
+import {
+  createQuotationFn,
+  deleteQuotationFn,
+  updateQuotationFn,
+} from "./api/quotations.functions";
 import { repository } from "./repository";
 import { toast } from "sonner";
 import { type InvoiceItem } from "@/components/ParameshaInvoiceTemplate";
@@ -33,12 +38,36 @@ export type PrintedBill = {
   gst: number;
 };
 
+export type QuotationItem = {
+  material: string;
+  rate: number;
+};
+
+export type Quotation = {
+  id: string;
+  date: string;
+  company: string;
+  address: string;
+  paymentDays: number;
+  items: QuotationItem[];
+};
+
 export const VEHICLES = ["AP24TB8555", "TS07UK5333"];
 export const MATERIALS = ["Robo", "20MM", "12MM", "6MM", "40MM"];
 export const COMPANIES: string[] = [];
 export const MONTHS = [
-  "January","February","March","April","May","June",
-  "July","August","September","October","November","December",
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
 ];
 
 type Store = {
@@ -53,6 +82,9 @@ type Store = {
 
   addBill: (b: Omit<PrintedBill, "id">) => Promise<PrintedBill>;
   deleteBill: (id: string) => Promise<void>;
+  addQuotation: (quotation: Omit<Quotation, "id">) => Promise<Quotation>;
+  updateQuotation: (id: string, quotation: Omit<Quotation, "id">) => Promise<Quotation>;
+  deleteQuotation: (id: string) => Promise<void>;
   loadEntries: () => Promise<void>;
 };
 
@@ -86,7 +118,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
 
     // 2. Listen for auth state changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
       setAuthed(!!session);
       setIsAuthLoading(false);
       if (session) {
@@ -117,9 +151,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     entries,
     loadEntries,
     addEntry: async (e) => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       if (!session) throw new Error("Not authenticated");
-      
+
       await createEntryFn({
         data: {
           accessToken: session.access_token,
@@ -132,16 +168,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             material: e.material,
             quantity: e.quantity,
             crusher_rate: e.crusherRate,
-            driver_name: e.driverName || ""
-          }
-        }
+            driver_name: e.driverName || "",
+          },
+        },
       });
       await loadEntries();
     },
     updateEntry: async (id, e) => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       if (!session) throw new Error("Not authenticated");
-      
+
       await updateEntryFn({
         data: {
           accessToken: session.access_token,
@@ -155,25 +193,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             material: e.material,
             quantity: e.quantity,
             crusher_rate: e.crusherRate,
-            driver_name: e.driverName || ""
-          }
-        }
+            driver_name: e.driverName || "",
+          },
+        },
       });
       await loadEntries();
     },
     deleteEntry: async (id) => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       if (!session) throw new Error("Not authenticated");
-      
+
       await deleteEntryFn({ data: { accessToken: session.access_token, id } });
       await loadEntries();
     },
 
-
     addBill: async (b) => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       if (!session) throw new Error("Not authenticated");
-      
+
       const data = await createBillFn({
         data: {
           accessToken: session.access_token,
@@ -188,9 +229,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             gst_amount: b.gst,
             grand_total: b.totalAmount,
             items: b.rows,
-            printed_at: b.printDate
-          }
-        }
+            printed_at: b.printDate,
+          },
+        },
       });
 
       return {
@@ -203,15 +244,82 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         totalAmount: data.grand_total,
         rows: data.items,
         subtotal: data.subtotal,
-        gst: data.gst_amount
+        gst: data.gst_amount,
       };
     },
     deleteBill: async (id) => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       if (!session) throw new Error("Not authenticated");
-      
+
       await deleteBillFn({ data: { accessToken: session.access_token, id } });
-    }
+    },
+    addQuotation: async (quotation) => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session) throw new Error("Not authenticated");
+
+      const data = await createQuotationFn({
+        data: {
+          accessToken: session.access_token,
+          payload: {
+            quotation_date: quotation.date,
+            company_name: quotation.company,
+            address: quotation.address,
+            payment_days: quotation.paymentDays,
+            items: quotation.items,
+          },
+        },
+      });
+
+      return {
+        id: data.id,
+        date: data.quotation_date,
+        company: data.company_name,
+        address: data.address || "",
+        paymentDays: data.payment_days,
+        items: data.items,
+      };
+    },
+    updateQuotation: async (id, quotation) => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session) throw new Error("Not authenticated");
+
+      const data = await updateQuotationFn({
+        data: {
+          accessToken: session.access_token,
+          id,
+          payload: {
+            quotation_date: quotation.date,
+            company_name: quotation.company,
+            address: quotation.address,
+            payment_days: quotation.paymentDays,
+            items: quotation.items,
+          },
+        },
+      });
+
+      return {
+        id: data.id,
+        date: data.quotation_date,
+        company: data.company_name,
+        address: data.address || "",
+        paymentDays: data.payment_days,
+        items: data.items,
+      };
+    },
+    deleteQuotation: async (id) => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session) throw new Error("Not authenticated");
+
+      await deleteQuotationFn({ data: { accessToken: session.access_token, id } });
+    },
   };
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
@@ -221,4 +329,4 @@ export const useStore = () => {
   const ctx = useContext(Ctx);
   if (!ctx) throw new Error("useStore must be used inside StoreProvider");
   return ctx;
-}
+};
