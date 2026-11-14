@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { Building2, CalendarDays, Plus, Printer, Trash2 } from "lucide-react";
 import { AppLayout } from "@/components/AppLayout";
 import { QuotationDocument } from "@/components/QuotationDocument";
+import { useQuotationIssuerName } from "@/hooks/use-quotation-issuer-name";
 import { useStore } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { toast } from "sonner";
@@ -54,6 +55,7 @@ const initialRows: MaterialRow[] = [
 
 function QuotationPage() {
   const { addQuotation, updateQuotation } = useStore();
+  const { issuerName, setIssuerName } = useQuotationIssuerName();
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [company, setCompany] = useState("");
   const [address, setAddress] = useState("");
@@ -186,6 +188,21 @@ function QuotationPage() {
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label className="block">
+                <span className="text-xs font-medium text-muted-foreground mb-1.5 block">
+                  Your Company Name
+                </span>
+                <div className="relative">
+                  <Building2 className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <input
+                    value={issuerName}
+                    onChange={(e) => setIssuerName(e.target.value)}
+                    className="glass-select pl-10"
+                    placeholder="Your company name"
+                  />
+                </div>
+              </label>
+
+              <label className="block">
                 <span className="text-xs font-medium text-muted-foreground mb-1.5 block">Date</span>
                 <div className="relative">
                   <CalendarDays className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -310,6 +327,7 @@ function QuotationPage() {
           className="quotation-frame glass-strong rounded-[2rem] overflow-hidden print:shadow-none print:bg-white print:border-0 print:rounded-none"
         >
           <QuotationDocument
+            issuerName={issuerName}
             date={date}
             company={company}
             address={address}

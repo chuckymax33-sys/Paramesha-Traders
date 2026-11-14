@@ -1,6 +1,7 @@
 import type { QuotationItem } from "@/lib/store";
 
 type QuotationDocumentProps = {
+  issuerName: string;
   date: string;
   company: string;
   address: string;
@@ -9,6 +10,7 @@ type QuotationDocumentProps = {
 };
 
 export function QuotationDocument({
+  issuerName,
   date,
   company,
   address,
@@ -19,9 +21,7 @@ export function QuotationDocument({
     <div className="quotation-preview bg-white text-slate-900 p-6 sm:p-8 print:p-0">
       <div className="quote-document">
         <header className="company-header text-center">
-          <h1 className="company-name">
-            SRI LAXMI NARASIMHA ENTERPRISES
-          </h1>
+          <h1 className="company-name">{issuerName}</h1>
           <p className="company-address">
              LB Nagar, Hyderabad, Telangana, India - 500074
           </p>
@@ -91,7 +91,7 @@ export function QuotationDocument({
           <footer className="quotation-footer">
             <div className="signature">
               <div className="signature-rule" />
-              <strong>PARAMESHA YADAV</strong>
+              <strong>{issuerName}</strong>
               <span>Authorised Signatory</span>
               <span className="phone-number">Mobile: 9908538555 · 9959315999</span>
             </div>

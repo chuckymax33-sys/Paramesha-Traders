@@ -15,6 +15,7 @@ import { AppLayout } from "@/components/AppLayout";
 import { useStore, type PrintedBill, type Quotation } from "@/lib/store";
 import ParameshaInvoiceTemplate from "@/components/ParameshaInvoiceTemplate";
 import { QuotationDocument } from "@/components/QuotationDocument";
+import { useQuotationIssuerName } from "@/hooks/use-quotation-issuer-name";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { repository } from "@/lib/repository";
@@ -41,6 +42,7 @@ const QUOTATION_EDIT_STORAGE_KEY = "quotation:edit";
 function PrintedBills() {
   const navigate = useNavigate();
   const { deleteBill, deleteQuotation } = useStore();
+  const { issuerName } = useQuotationIssuerName();
   const [category, setCategory] = useState<Category>("gst");
   const [q, setQ] = useState("");
   const [viewingBill, setViewingBill] = useState<PrintedBill | null>(null);
@@ -405,6 +407,7 @@ function PrintedBills() {
                 {viewingQuotation && (
                   <div id="quotation-pdf-preview">
                     <QuotationDocument
+                      issuerName={issuerName}
                       date={viewingQuotation.date}
                       company={viewingQuotation.company}
                       address={viewingQuotation.address}
