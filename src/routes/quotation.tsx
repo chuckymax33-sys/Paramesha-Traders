@@ -185,6 +185,15 @@ function QuotationPage() {
           animate={{ opacity: 1, y: 0 }}
           className="glass-card p-6 sm:p-8 print:hidden"
         >
+          <div className="mb-5 flex items-center justify-between gap-2">
+            <span
+              className={
+                editingQuotationId ? "glass-badge-primary" : "glass-badge text-muted-foreground"
+              }
+            >
+              {editingQuotationId ? "Editing quotation" : "New quotation"}
+            </span>
+          </div>
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label className="block">
@@ -292,7 +301,7 @@ function QuotationPage() {
                     <button
                       type="button"
                       onClick={() => removeRow(row.id)}
-                      className="glass-button rounded-xl h-11 w-11 grid place-items-center text-muted-foreground hover:text-red-500"
+                      className="glass-button-danger rounded-xl h-11 w-11 grid place-items-center"
                       aria-label="Remove material"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -306,7 +315,7 @@ function QuotationPage() {
               <button
                 type="submit"
                 disabled={isSaving}
-                className="flex-1 rounded-2xl bg-primary text-primary-foreground px-4 py-3 text-sm font-semibold shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all inline-flex items-center justify-center gap-2 disabled:opacity-60"
+                className="flex-1 glass-button-primary rounded-2xl px-4 py-3 text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60"
               >
                 <Printer className="h-4 w-4" />
                 {isSaving
@@ -324,16 +333,22 @@ function QuotationPage() {
         <motion.section
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          className="quotation-frame glass-strong rounded-[2rem] overflow-hidden print:shadow-none print:bg-white print:border-0 print:rounded-none"
+          className="quotation-frame glass-strong rounded-[2rem] p-4 sm:p-6 overflow-hidden print:shadow-none print:bg-white print:border-0 print:rounded-none print:p-0"
         >
-          <QuotationDocument
-            issuerName={issuerName}
-            date={date}
-            company={company}
-            address={address}
-            paymentDays={Number(paymentDays) || 15}
-            items={items}
-          />
+          <div className="mb-4 flex items-center justify-between gap-3 px-2 print:hidden">
+            <span className="glass-badge text-muted-foreground">Live Quotation Preview</span>
+            <span className="glass-badge-primary">{items.length} Materials</span>
+          </div>
+          <div className="bg-white rounded-2xl overflow-hidden shadow-lg print:shadow-none print:rounded-none">
+            <QuotationDocument
+              issuerName={issuerName}
+              date={date}
+              company={company}
+              address={address}
+              paymentDays={Number(paymentDays) || 15}
+              items={items}
+            />
+          </div>
         </motion.section>
       </div>
     </AppLayout>

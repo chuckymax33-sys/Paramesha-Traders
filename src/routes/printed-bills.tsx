@@ -149,36 +149,42 @@ function PrintedBills() {
   return (
     <AppLayout title="Printed Bills" subtitle="View, reprint, or download saved documents.">
       <div className="print:hidden">
-        <div className="glass-card p-2 mb-5 flex gap-2">
+        <div className="glass-segmented rounded-2xl p-1.5 mb-5 flex gap-2">
           <button
             onClick={() => {
               setCategory("gst");
               setQ("");
             }}
-            className={`flex-1 rounded-2xl px-4 py-3 text-sm font-semibold transition-colors ${
+            className={`relative flex-1 rounded-xl px-4 py-3 text-sm font-semibold transition-colors ${
               category === "gst"
-                ? "bg-primary text-primary-foreground shadow-md"
+                ? "text-primary font-semibold"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            GST Bills <span className="ml-1 opacity-75">({dbBills.length})</span>
+            {category === "gst" && <span className="absolute inset-0 rounded-xl glass-pill-active" />}
+            <span className="relative inline-flex items-center gap-2">
+              GST Bills <span className="glass-badge">{dbBills.length}</span>
+            </span>
           </button>
           <button
             onClick={() => {
               setCategory("quotations");
               setQ("");
             }}
-            className={`flex-1 rounded-2xl px-4 py-3 text-sm font-semibold transition-colors ${
+            className={`relative flex-1 rounded-xl px-4 py-3 text-sm font-semibold transition-colors ${
               category === "quotations"
-                ? "bg-primary text-primary-foreground shadow-md"
+                ? "text-primary font-semibold"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            Quotations <span className="ml-1 opacity-75">({quotations.length})</span>
+            {category === "quotations" && <span className="absolute inset-0 rounded-xl glass-pill-active" />}
+            <span className="relative inline-flex items-center gap-2">
+              Quotations <span className="glass-badge">{quotations.length}</span>
+            </span>
           </button>
         </div>
 
-        <div className="glass-card p-4 sm:p-5 mb-6">
+        <div className="glass-card p-3 sm:p-4 mb-6">
           <div className="relative">
             <SearchIcon className="h-4 w-4 absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
@@ -189,7 +195,7 @@ function PrintedBills() {
                   ? "Search by GST bill number or company…"
                   : "Search quotations by company…"
               }
-              className="glass-select pl-11"
+              className="glass-input w-full rounded-2xl pl-11 pr-4 py-3 text-sm"
             />
           </div>
         </div>
@@ -202,8 +208,8 @@ function PrintedBills() {
       ) : category === "gst" ? (
         filteredBills.length === 0 ? (
           <div className="glass-card p-12 text-center print:hidden">
-            <div className="mx-auto h-14 w-14 rounded-2xl bg-primary/10 grid place-items-center mb-4">
-              <FileText className="h-7 w-7 text-primary" />
+            <div className="mx-auto h-14 w-14 rounded-2xl glass grid place-items-center mb-4 text-primary">
+              <FileText className="h-7 w-7" />
             </div>
             <h3 className="text-lg font-semibold">No GST bills found</h3>
             <p className="text-sm text-muted-foreground mt-1">
@@ -218,13 +224,13 @@ function PrintedBills() {
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.04 }}
-                className="glass-card p-6 hover:-translate-y-1 hover:shadow-xl transition-all"
+                className="glass-card-interactive p-6"
               >
                 <div className="flex items-start justify-between mb-3">
                   <div>
-                    <div className="text-xs text-muted-foreground uppercase tracking-wide">
+                    <span className="glass-badge text-muted-foreground mb-2">
                       GST Bill
-                    </div>
+                    </span>
                     <div className="font-semibold text-lg">{bill.gstBillNumber}</div>
                   </div>
                   <div className="text-right">
@@ -270,7 +276,7 @@ function PrintedBills() {
                         toast.error("Failed to delete bill");
                       }
                     }}
-                    className="glass-button rounded-xl px-3 py-2 text-xs font-semibold inline-flex items-center gap-1.5 text-red-500 hover:text-red-600 disabled:opacity-50"
+                    className="glass-button-danger rounded-xl px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" /> Delete
                   </button>
@@ -281,8 +287,8 @@ function PrintedBills() {
         )
       ) : filteredQuotations.length === 0 ? (
         <div className="glass-card p-12 text-center print:hidden">
-          <div className="mx-auto h-14 w-14 rounded-2xl bg-primary/10 grid place-items-center mb-4">
-            <FileText className="h-7 w-7 text-primary" />
+          <div className="mx-auto h-14 w-14 rounded-2xl glass grid place-items-center mb-4 text-primary">
+            <FileText className="h-7 w-7" />
           </div>
           <h3 className="text-lg font-semibold">No quotations found</h3>
           <p className="text-sm text-muted-foreground mt-1">
@@ -297,13 +303,13 @@ function PrintedBills() {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.04 }}
-              className="glass-card p-6 hover:-translate-y-1 hover:shadow-xl transition-all"
+              className="glass-card-interactive p-6"
             >
               <div className="flex items-start justify-between mb-3">
                 <div>
-                  <div className="text-xs text-muted-foreground uppercase tracking-wide">
+                  <span className="glass-badge text-muted-foreground mb-2">
                     Quotation
-                  </div>
+                  </span>
                   <div className="font-semibold text-lg">
                     {new Date(`${quotation.date}T00:00:00`).toLocaleDateString("en-GB")}
                   </div>
@@ -346,7 +352,7 @@ function PrintedBills() {
                       toast.error("Failed to delete quotation");
                     }
                   }}
-                  className="glass-button rounded-xl px-3 py-2 text-xs font-semibold inline-flex items-center gap-1.5 text-red-500 hover:text-red-600 disabled:opacity-50"
+                  className="glass-button-danger rounded-xl px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <Trash2 className="h-3.5 w-3.5" /> Delete
                 </button>
@@ -362,15 +368,14 @@ function PrintedBills() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex justify-center items-start pt-8 pb-16 overflow-y-auto print:static print:p-0 print:m-0 print:bg-white print:block print:overflow-visible"
-            style={{ background: "rgba(15, 30, 60, 0.3)", backdropFilter: "blur(8px)" }}
+            className="glass-overlay fixed inset-0 z-50 flex justify-center items-start pt-8 pb-16 overflow-y-auto print:static print:p-0 print:m-0 print:bg-white print:block print:overflow-visible"
             onClick={closePreview}
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 16 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="glass-strong rounded-3xl w-[230mm] max-w-[95vw] p-4 sm:p-8 relative print:shadow-none print:bg-white print:border-0 print:rounded-none print:w-full print:max-w-none overflow-x-auto print:overflow-visible print:p-0 print:m-0"
+              className="glass-strong rounded-[2rem] w-[230mm] max-w-[95vw] p-4 sm:p-8 relative print:shadow-none print:bg-white print:border-0 print:rounded-none print:w-full print:max-w-none overflow-x-auto print:overflow-visible print:p-0 print:m-0"
               onClick={(event) => event.stopPropagation()}
             >
               <div className="absolute right-4 top-4 z-50 flex gap-2 print:hidden">

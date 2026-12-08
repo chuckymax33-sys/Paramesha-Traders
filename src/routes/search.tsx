@@ -99,7 +99,7 @@ function SearchPage() {
             <input type="text" value={billNo} onChange={(e) => { setBillNo(e.target.value); setPage(0); }} className="glass-select" placeholder="Search bill no..." />
           </Field>
           <div className="flex items-end gap-2">
-            <button onClick={handleSearch} className="flex-1 rounded-2xl bg-primary text-primary-foreground px-4 py-3 text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all">
+            <button onClick={handleSearch} className="flex-1 glass-button-primary rounded-2xl px-4 py-3 text-sm font-semibold inline-flex items-center justify-center gap-2">
               <SearchIcon className="h-4 w-4" /> Search
             </button>
             <button onClick={clear} className="glass-button rounded-2xl px-4 py-3 text-sm font-semibold inline-flex items-center gap-2">
@@ -110,29 +110,33 @@ function SearchPage() {
       </motion.section>
 
       <section className="glass-card overflow-hidden">
-        <div className="px-6 py-4 border-b border-white/40 flex items-center justify-between">
-          <h2 className="font-semibold">Results <span className="text-xs text-muted-foreground">({results.length})</span></h2>
+        <div className="px-6 py-4 border-b border-[var(--glass-divider)] flex items-center gap-3">
+          <span className="h-9 w-9 rounded-2xl glass grid place-items-center text-primary">
+            <SearchIcon className="h-4 w-4" />
+          </span>
+          <h2 className="font-semibold">Results</h2>
+          <span className="glass-badge text-muted-foreground">{results.length}</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="text-left text-xs uppercase tracking-wide text-muted-foreground bg-white/40">
-              <tr>{["Date","Vehicle","Driver","Company","Bill No","Material","Qty","Rate","Actions"].map(h => <th key={h} className="px-5 py-3 font-medium">{h}</th>)}</tr>
+            <thead className="glass-table-head text-left text-xs uppercase tracking-wide text-muted-foreground">
+              <tr>{["Date","Vehicle","Driver","Company","Bill No","Material","Qty","Rate","Actions"].map(h => <th key={h} className="px-5 py-3.5 font-medium">{h}</th>)}</tr>
             </thead>
             <tbody>
               {paged.map((e) => (
-                <tr key={e.id} className="border-t border-white/40 hover:bg-white/40">
+                <tr key={e.id} className="glass-table-row">
                   <td className="px-5 py-3 whitespace-nowrap">{e.date}</td>
                   <td className="px-5 py-3 font-medium">{e.vehicle}</td>
                   <td className="px-5 py-3">{e.driverName}</td>
                   <td className="px-5 py-3">{e.company}</td>
                   <td className="px-5 py-3">{e.billNo}</td>
-                  <td className="px-5 py-3">{e.material}</td>
+                  <td className="px-5 py-3"><span className="glass-badge">{e.material}</span></td>
                   <td className="px-5 py-3">{e.quantity}</td>
-                  <td className="px-5 py-3">₹{e.crusherRate}</td>
+                  <td className="px-5 py-3 font-medium">₹{e.crusherRate}</td>
                   <td className="px-5 py-3">
                     <div className="flex items-center gap-2">
                       {e.billId ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-2.5 py-1 text-xs font-medium">
+                        <span className="glass-badge-success">
                           <Receipt className="h-3 w-3" /> Billed
                         </span>
                       ) : (
@@ -140,7 +144,7 @@ function SearchPage() {
                           <button onClick={() => handleEdit(e)} className="glass-button h-8 w-8 rounded-xl grid place-items-center text-primary hover:bg-primary/10">
                             <Pencil className="h-4 w-4" />
                           </button>
-                          <button onClick={() => handleDelete(e.id)} className="glass-button h-8 w-8 rounded-xl grid place-items-center text-red-500 hover:bg-red-500/10 hover:text-red-600">
+                          <button onClick={() => handleDelete(e.id)} className="glass-button-danger h-8 w-8 rounded-xl grid place-items-center">
                             <Trash2 className="h-4 w-4" />
                           </button>
                         </>
@@ -159,8 +163,8 @@ function SearchPage() {
             </tbody>
           </table>
         </div>
-        <div className="px-6 py-4 border-t border-white/40 flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">Page {page + 1} of {pages}</span>
+        <div className="px-6 py-4 border-t border-[var(--glass-divider)] flex items-center justify-between text-sm">
+          <span className="glass-badge text-muted-foreground">Page {page + 1} of {pages}</span>
           <div className="flex gap-2">
             <button disabled={page === 0} onClick={() => setPage(p => p - 1)} className="glass-button rounded-xl h-9 w-9 grid place-items-center disabled:opacity-40">
               <ChevronLeft className="h-4 w-4" />

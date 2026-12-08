@@ -112,7 +112,7 @@ function BillingPage() {
                 }
                 setIsLoading(false);
               }}
-              className="w-full rounded-2xl bg-primary text-primary-foreground px-4 py-3 text-sm font-semibold shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all disabled:opacity-70 disabled:cursor-not-allowed"
+              className="w-full glass-button-primary rounded-2xl px-4 py-3 text-sm font-semibold disabled:opacity-70 disabled:cursor-not-allowed"
             >
               {isLoading ? "Loading..." : "Load Trips"}
             </button>
@@ -123,19 +123,21 @@ function BillingPage() {
       {loaded && (
         <>
           <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card overflow-hidden mb-6">
-            <div className="px-6 py-4 border-b border-white/40 flex items-center gap-2">
-              <Receipt className="h-4 w-4 text-primary" />
+            <div className="px-6 py-4 border-b border-[var(--glass-divider)] flex items-center gap-3">
+              <span className="h-9 w-9 rounded-2xl glass grid place-items-center text-primary">
+                <Receipt className="h-4 w-4" />
+              </span>
               <h2 className="font-semibold">Matching trips</h2>
-              <span className="text-xs text-muted-foreground">({trips.length})</span>
+              <span className="glass-badge text-muted-foreground">{trips.length}</span>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="text-left text-xs uppercase tracking-wide text-muted-foreground bg-white/40">
+                <thead className="glass-table-head text-left text-xs uppercase tracking-wide text-muted-foreground">
                   <tr>
                     <th className="px-5 py-3 w-10">
                       <input 
                         type="checkbox" 
-                        className="w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary"
+                        className="glass-checkbox"
                         checked={trips.length > 0 && selectedIds.size === trips.length} 
                         onChange={(e) => {
                           if (e.target.checked) setSelectedIds(new Set(trips.map(t => t.id)));
@@ -143,16 +145,16 @@ function BillingPage() {
                         }} 
                       />
                     </th>
-                    {["Date","Vehicle","Company","Material","Qty","Crusher Rate","Amount"].map(h => <th key={h} className="px-5 py-3 font-medium">{h}</th>)}
+                    {["Date","Vehicle","Company","Material","Qty","Crusher Rate","Amount"].map(h => <th key={h} className="px-5 py-3.5 font-medium">{h}</th>)}
                   </tr>
                 </thead>
                 <tbody>
                   {trips.map((t) => (
-                    <tr key={t.id} className={`border-t border-white/40 hover:bg-white/40 ${!selectedIds.has(t.id) ? "opacity-50" : ""}`}>
+                    <tr key={t.id} className={`glass-table-row ${!selectedIds.has(t.id) ? "opacity-50" : ""}`}>
                       <td className="px-5 py-3">
                         <input 
                           type="checkbox" 
-                          className="w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary"
+                          className="glass-checkbox"
                           checked={selectedIds.has(t.id)} 
                           onChange={(e) => {
                             const next = new Set(selectedIds);
@@ -165,9 +167,9 @@ function BillingPage() {
                       <td className="px-5 py-3 whitespace-nowrap">{t.date}</td>
                       <td className="px-5 py-3 font-medium">{t.vehicle}</td>
                       <td className="px-5 py-3">{t.company}</td>
-                      <td className="px-5 py-3">{t.material}</td>
+                      <td className="px-5 py-3"><span className="glass-badge">{t.material}</span></td>
                       <td className="px-5 py-3 font-semibold">{(Number(t.quantity) || 0).toFixed(2)} Tons</td>
-                      <td className="px-5 py-3 text-white/60">₹{Number(t.crusherRate) || 0}</td>
+                      <td className="px-5 py-3 text-muted-foreground">₹{Number(t.crusherRate) || 0}</td>
                       <td className="px-5 py-3 font-semibold">₹{((Number(t.quantity) || 0) * (Number(t.crusherRate) || 0)).toLocaleString("en-IN")}</td>
                     </tr>
                   ))}
@@ -189,7 +191,7 @@ function BillingPage() {
               sessionStorage.setItem("billing:context", JSON.stringify({ company, month, year, vehicle, material, selectedIds: Array.from(selectedIds) }));
               navigate({ to: "/billing-format" });
             }}
-            className="w-full rounded-3xl bg-gradient-to-r from-primary to-chart-2 text-primary-foreground px-6 py-5 text-base font-semibold shadow-xl hover:shadow-2xl hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
+            className="w-full glass-button-primary rounded-3xl px-6 py-5 text-base font-semibold disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
           >
             <FileText className="h-5 w-5" /> Generate Billing Format
           </button>
@@ -213,11 +215,11 @@ function Field({ label, icon, children }: { label: string; icon?: React.ReactNod
 
 function Stat({ label, value, icon, accent }: { label: string; value: string; icon: React.ReactNode; accent?: boolean }) {
   return (
-    <div className={`glass-card p-6 ${accent ? "bg-gradient-to-br from-primary/15 to-chart-2/10" : ""}`}>
-      <div className="flex items-center gap-2 text-muted-foreground text-xs uppercase tracking-wide font-medium">
-        {icon}{label}
+    <div className={`glass-card-interactive p-6 ${accent ? "glass-card-accent" : ""}`}>
+      <div className="flex items-center gap-2.5 text-muted-foreground text-xs uppercase tracking-wide font-medium">
+        <span className="h-8 w-8 rounded-xl glass grid place-items-center">{icon}</span>{label}
       </div>
-      <div className="mt-2 text-3xl font-semibold tracking-tight">{value}</div>
+      <div className="mt-3 text-3xl font-semibold tracking-tight">{value}</div>
     </div>
   );
 }

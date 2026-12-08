@@ -136,7 +136,7 @@ function BillingFormat() {
         {/* Form side */}
         <div className="space-y-6 print:hidden">
           <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="glass-card p-6 sm:p-8">
-            <button onClick={() => navigate({ to: "/billing" })} className="text-xs text-muted-foreground inline-flex items-center gap-1 mb-4 hover:text-foreground">
+            <button onClick={() => navigate({ to: "/billing" })} className="glass-button rounded-full px-3.5 py-1.5 text-xs font-medium inline-flex items-center gap-1.5 mb-5">
               <ArrowLeft className="h-3.5 w-3.5" /> Back to billing
             </button>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -167,13 +167,16 @@ function BillingFormat() {
           </motion.section>
 
           <section className="glass-card overflow-hidden">
-            <div className="px-6 py-4 border-b border-white/40 flex items-center gap-2">
-              <FileText className="h-4 w-4 text-primary" />
+            <div className="px-6 py-4 border-b border-[var(--glass-divider)] flex items-center gap-3">
+              <span className="h-9 w-9 rounded-2xl glass grid place-items-center text-primary">
+                <FileText className="h-4 w-4" />
+              </span>
               <h2 className="font-semibold">Trips</h2>
+              <span className="glass-badge text-muted-foreground">{rows.length}</span>
             </div>
             <div className="overflow-x-auto max-h-[400px]">
               <table className="w-full text-sm">
-                <thead className="text-left text-xs uppercase tracking-wide text-muted-foreground bg-white/40 sticky top-0 z-10 backdrop-blur-md">
+                <thead className="glass-table-head text-left text-xs uppercase tracking-wide text-muted-foreground sticky top-0 z-10">
                   <tr>{["Date","Trip No","Vehicle","Material","Qty","Rate","Amount"].map(h => <th key={h} className="px-3 py-3 font-medium">{h}</th>)}</tr>
                 </thead>
                 <tbody>
@@ -182,14 +185,14 @@ function BillingFormat() {
                       <td className="px-3 py-2 text-xs">{r.date}</td>
                       <td className="px-3 py-2 text-xs">{r.tripSheetNo}</td>
                       <td className="px-3 py-2 text-xs">{r.vehicleNo}</td>
-                      <td className="px-3 py-2 font-medium">{r.material}</td>
+                      <td className="px-3 py-2"><span className="glass-badge">{r.material}</span></td>
                       <td className="px-3 py-2">{Number(r.qty).toFixed(2)}</td>
                       <td className="px-3 py-2">
                         <input
                           type="number" min={0}
                           value={rates[r.id] ?? Math.round(r.rate)}
                           onChange={(e) => setRates({ ...rates, [r.id]: Number(e.target.value) })}
-                          className="glass-select max-w-[5rem] py-1 text-xs"
+                          className="glass-input rounded-xl px-2.5 max-w-[5.5rem] py-1.5 text-xs"
                         />
                       </td>
                       <td className="px-3 py-2 font-semibold">₹{(r.rate * r.qty).toLocaleString("en-IN", { maximumFractionDigits: 0 })}</td>
@@ -202,7 +205,7 @@ function BillingFormat() {
           </section>
 
           <div className="flex flex-wrap gap-3">
-            <button disabled={isPrinting} onClick={handleSave} className="rounded-2xl bg-primary text-primary-foreground px-6 py-3 text-sm font-semibold shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all inline-flex items-center gap-2 disabled:opacity-50">
+            <button disabled={isPrinting} onClick={handleSave} className="glass-button-primary rounded-2xl px-6 py-3.5 text-sm font-semibold inline-flex items-center gap-2 disabled:opacity-50">
               <FileText className="h-4 w-4" /> {isPrinting ? "Saving..." : "Save to Printed Bills"}
             </button>
           </div>
@@ -210,8 +213,12 @@ function BillingFormat() {
 
         {/* Invoice preview */}
         <div className="print:col-span-5 w-full overflow-x-auto pb-4">
-          <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} className="glass-strong rounded-3xl p-4 sm:p-8 w-max min-w-full print:shadow-none print:bg-white print:border-0 print:p-0">
-            <div id="invoice-preview" className="bg-white mx-auto" style={{ width: "210mm" }}>
+          <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} className="glass-strong rounded-[2rem] p-4 sm:p-6 w-max min-w-full print:shadow-none print:bg-white print:border-0 print:p-0 print:rounded-none">
+            <div className="mb-4 flex items-center justify-between gap-3 px-2 print:hidden">
+              <span className="glass-badge text-muted-foreground">Live GST Invoice Preview</span>
+              <span className="glass-badge-primary">{rows.length} Items</span>
+            </div>
+            <div id="invoice-preview" className="bg-white mx-auto rounded-2xl overflow-hidden shadow-lg print:shadow-none print:rounded-none" style={{ width: "210mm" }}>
               <ParameshaInvoiceTemplate 
                 invoiceNo={gstNo} 
                 invoiceDate={new Date(invoiceDate).toLocaleDateString("en-GB")} 

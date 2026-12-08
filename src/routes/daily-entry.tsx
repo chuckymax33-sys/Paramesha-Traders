@@ -98,6 +98,9 @@ function DailyEntry() {
         initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
         className="glass-card p-6 sm:p-8 mb-8"
       >
+        <div className="mb-5 flex items-center justify-between gap-2">
+          <span className="glass-badge text-muted-foreground">New trip entry</span>
+        </div>
         <form onSubmit={submit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <Field label="Vehicle Number">
             <input
@@ -172,7 +175,7 @@ function DailyEntry() {
             <input type="number" min={0} step="1" value={form.crusherRate} onChange={(e) => setForm({ ...form, crusherRate: e.target.value })} className="glass-select" />
           </Field>
           <div className="flex items-end gap-2">
-            <button type="submit" disabled={isLoading} className="flex-1 rounded-2xl bg-primary text-primary-foreground px-4 py-3 text-sm font-semibold shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all inline-flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed">
+            <button type="submit" disabled={isLoading} className="flex-1 glass-button-primary rounded-2xl px-4 py-3 text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed">
               {isLoading ? "Saving..." : editingId ? <><Save className="h-4 w-4" /> Update</> : <><Plus className="h-4 w-4" /> Save Entry</>}
             </button>
             <button type="button" onClick={reset} className="glass-button rounded-2xl px-4 py-3 text-sm font-semibold inline-flex items-center gap-2">
@@ -183,17 +186,19 @@ function DailyEntry() {
       </motion.section>
 
       <section className="glass-card overflow-hidden">
-        <div className="px-6 py-4 border-b border-white/40 flex items-center gap-3">
-          <Truck className="h-4 w-4 text-primary" />
+        <div className="px-6 py-4 border-b border-[var(--glass-divider)] flex items-center gap-3">
+          <span className="h-9 w-9 rounded-2xl glass grid place-items-center text-primary">
+            <Truck className="h-4 w-4" />
+          </span>
           <h2 className="font-semibold">Recent trips</h2>
-          <span className="text-xs text-muted-foreground">({entries.length})</span>
+          <span className="glass-badge text-muted-foreground">{entries.length}</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="text-left text-xs uppercase tracking-wide text-muted-foreground bg-white/40">
+            <thead className="glass-table-head text-left text-xs uppercase tracking-wide text-muted-foreground">
               <tr>
                 {["Date", "Vehicle", "Driver", "Company", "Destination", "Bill No", "Material", "Qty", "Rate", "Actions"].map((h) => (
-                  <th key={h} className="px-5 py-3 font-medium">{h}</th>
+                  <th key={h} className="px-5 py-3.5 font-medium">{h}</th>
                 ))}
               </tr>
             </thead>
@@ -206,7 +211,7 @@ function DailyEntry() {
                     initial={{ opacity: 0, y: -4 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0 }}
-                    className="border-t border-white/40 hover:bg-white/40 transition-colors"
+                    className="glass-table-row"
                   >
                     <td className="px-5 py-3 whitespace-nowrap">{e.date}</td>
                     <td className="px-5 py-3 whitespace-nowrap font-medium">{e.vehicle}</td>
@@ -214,12 +219,12 @@ function DailyEntry() {
                     <td className="px-5 py-3">{e.company}</td>
                     <td className="px-5 py-3">{e.destination}</td>
                     <td className="px-5 py-3">{e.billNo}</td>
-                    <td className="px-5 py-3">{e.material}</td>
+                    <td className="px-5 py-3"><span className="glass-badge">{e.material}</span></td>
                     <td className="px-5 py-3">{e.quantity}</td>
-                    <td className="px-5 py-3">₹{e.crusherRate}</td>
+                    <td className="px-5 py-3 font-medium">₹{e.crusherRate}</td>
                     <td className="px-5 py-3">
                       <div className="flex gap-2">
-                        <button onClick={() => startEdit(e)} className="glass-button h-9 w-9 rounded-xl grid place-items-center" aria-label="Edit">
+                        <button onClick={() => startEdit(e)} className="glass-button h-9 w-9 rounded-xl grid place-items-center text-primary" aria-label="Edit">
                           <Pencil className="h-4 w-4" />
                         </button>
                         <button onClick={async () => {
@@ -232,7 +237,7 @@ function DailyEntry() {
                               console.error(err);
                             }
                           }
-                        }} className="glass-button h-9 w-9 rounded-xl grid place-items-center text-destructive" aria-label="Delete">
+                        }} className="glass-button-danger h-9 w-9 rounded-xl grid place-items-center" aria-label="Delete">
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
