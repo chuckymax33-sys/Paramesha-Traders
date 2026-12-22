@@ -29,6 +29,7 @@ type MaterialRow = {
   id: string;
   material: string;
   rate: string;
+  royaltyRate: string;
 };
 
 const QUOTATION_EDIT_STORAGE_KEY = "quotation:edit";
@@ -39,18 +40,18 @@ type QuotationEditPayload = {
   company: string;
   address: string;
   paymentDays: number;
-  items: { material: string; rate: number }[];
+  items: { material: string; rate: number; royaltyRate?: number }[];
 };
 
 const initialRows: MaterialRow[] = [
-  { id: "row-1", material: "ROBO SAND", rate: "" },
-  { id: "row-2", material: "6 - MM", rate: "" },
-  { id: "row-3", material: "12 - MM", rate: "" },
-  { id: "row-4", material: "20 - MM (LNT)", rate: "" },
-  { id: "row-5", material: "W - MIX", rate: "" },
-  { id: "row-6", material: "ROBO (PLASTING)", rate: "" },
-  { id: "row-7", material: "RIVER SAND (PLASTING)", rate: "" },
-  { id: "row-8", material: "RIVER SAND (MEDIUM)", rate: "" },
+  { id: "row-1", material: "ROBO SAND", rate: "", royaltyRate: "" },
+  { id: "row-2", material: "6 - MM", rate: "", royaltyRate: "" },
+  { id: "row-3", material: "12 - MM", rate: "", royaltyRate: "" },
+  { id: "row-4", material: "20 - MM (LNT)", rate: "", royaltyRate: "" },
+  { id: "row-5", material: "W - MIX", rate: "", royaltyRate: "" },
+  { id: "row-6", material: "ROBO (PLASTING)", rate: "", royaltyRate: "" },
+  { id: "row-7", material: "RIVER SAND (PLASTING)", rate: "", royaltyRate: "" },
+  { id: "row-8", material: "RIVER SAND (MEDIUM)", rate: "", royaltyRate: "" },
 ];
 
 function QuotationPage() {
@@ -61,6 +62,7 @@ function QuotationPage() {
   const [address, setAddress] = useState("");
   const [paymentDays, setPaymentDays] = useState("15");
   const [rows, setRows] = useState<MaterialRow[]>(initialRows);
+  const [royaltyMode, setRoyaltyMode] = useState<"without" | "with">("without");
   const [isSaving, setIsSaving] = useState(false);
   const [editingQuotationId, setEditingQuotationId] = useState<string | null>(null);
 
@@ -87,11 +89,15 @@ function QuotationPage() {
       setCompany(quotation.company);
       setAddress(quotation.address || "");
       setPaymentDays(String(quotation.paymentDays));
+      setRoyaltyMode(
+        quotation.items.some((item) => item.royaltyRate !== undefined) ? "with" : "without",
+      );
       setRows(
         quotation.items.map((item, index) => ({
           id: `edit-${quotation.id}-${index}`,
           material: item.material,
           rate: String(item.rate),
+          royaltyRate: item.royaltyRate === undefined ? "" : String(item.royaltyRate),
         })),
       );
       sessionStorage.removeItem(QUOTATION_EDIT_STORAGE_KEY);
@@ -106,18 +112,22 @@ function QuotationPage() {
     () =>
       rows
         .filter((row) => row.material.trim())
-        .map((row) => ({ material: row.material.trim(), rate: Number(row.rate) || 0 })),
-    [rows],
+        .map((row) => ({
+          material: row.material.trim(),
+          rate: Number(row.rate) || 0,
+          royaltyRate: royaltyMode === "with" ? Number(row.royaltyRate) || 0 : undefined,
+        })),
+    [rows, royaltyMode],
   );
 
   const addRow = () => {
     setRows((prev) => [
       ...prev,
-      { id: `row-${Date.now()}-${Math.random()}`, material: "", rate: "" },
+      { id: `row-${Date.now()}-${Math.random()}`, material: "", rate: "", royaltyRate: "" },
     ]);
   };
 
-  const updateRow = (id: string, field: "material" | "rate", value: string) => {
+  const updateRow = (id: string, field: "material" | "rate" | "royaltyRate", value: string) => {
     setRows((prev) => prev.map((row) => (row.id === id ? { ...row, [field]: value } : row)));
   };
 
@@ -139,8 +149,18 @@ function QuotationPage() {
       toast.error("Payment days must be at least one");
       return;
     }
-    if (rows.some((row) => row.material.trim() && !row.rate.trim())) {
-      toast.error("Please enter a rate for each material");
+    if (
+      rows.some(
+        (row) =>
+          row.material.trim() &&
+          (!row.rate.trim() || (royaltyMode === "with" && !row.royaltyRate.trim())),
+      )
+    ) {
+      toast.error(
+        royaltyMode === "with"
+          ? "Please enter both prices for each material"
+          : "Please enter a rate for each material",
+      );
       return;
     }
     if (items.length === 0) {
@@ -266,6 +286,34 @@ function QuotationPage() {
               />
             </label>
 
+            <fieldset className="space-y-3">
+              <legend className="text-xs font-medium text-muted-foreground mb-2 block">
+                Royalty
+              </legend>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setRoyaltyMode("without")}
+                  className={`glass-button rounded-xl px-3 py-2.5 text-sm font-semibold ${
+                    royaltyMode === "without" ? "glass-button-primary" : ""
+                  }`}
+                  aria-pressed={royaltyMode === "without"}
+                >
+                  Without Royalty
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRoyaltyMode("with")}
+                  className={`glass-button rounded-xl px-3 py-2.5 text-sm font-semibold ${
+                    royaltyMode === "with" ? "glass-button-primary" : ""
+                  }`}
+                  aria-pressed={royaltyMode === "with"}
+                >
+                  With Royalty
+                </button>
+              </div>
+            </fieldset>
+
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium text-muted-foreground">Materials & Rate</span>
@@ -282,26 +330,61 @@ function QuotationPage() {
                 {rows.map((row, index) => (
                   <div
                     key={row.id}
-                    className="grid grid-cols-[1.3fr_0.8fr_auto] gap-2 items-center"
+                    className={
+                      royaltyMode === "with"
+                        ? "grid grid-cols-[1.3fr_0.8fr_0.8fr_auto] gap-2 items-start"
+                        : "grid grid-cols-[1.3fr_0.8fr_auto] gap-2 items-center"
+                    }
                   >
-                    <input
-                      value={row.material}
-                      onChange={(e) => updateRow(row.id, "material", e.target.value)}
-                      className="glass-select"
-                      placeholder={`Material ${index + 1}`}
-                    />
-                    <input
-                      type="number"
-                      min="0"
-                      value={row.rate}
-                      onChange={(e) => updateRow(row.id, "rate", e.target.value)}
-                      className="glass-select"
-                      placeholder="Rate"
-                    />
+                    <label>
+                      {royaltyMode === "with" && (
+                        <span className="text-[10px] text-muted-foreground mb-1 block">
+                          Material
+                        </span>
+                      )}
+                      <input
+                        value={row.material}
+                        onChange={(e) => updateRow(row.id, "material", e.target.value)}
+                        className="glass-select"
+                        placeholder={`Material ${index + 1}`}
+                      />
+                    </label>
+                    <label>
+                      {royaltyMode === "with" && (
+                        <span className="text-[10px] text-muted-foreground mb-1 block">
+                          Without Royalty
+                        </span>
+                      )}
+                      <input
+                        type="number"
+                        min="0"
+                        value={row.rate}
+                        onChange={(e) => updateRow(row.id, "rate", e.target.value)}
+                        className="glass-select"
+                        placeholder={royaltyMode === "with" ? "Price" : "Rate"}
+                      />
+                    </label>
+                    {royaltyMode === "with" && (
+                      <label>
+                        <span className="text-[10px] text-muted-foreground mb-1 block">
+                          With Royalty
+                        </span>
+                        <input
+                          type="number"
+                          min="0"
+                          value={row.royaltyRate}
+                          onChange={(e) => updateRow(row.id, "royaltyRate", e.target.value)}
+                          className="glass-select"
+                          placeholder="Price"
+                        />
+                      </label>
+                    )}
                     <button
                       type="button"
                       onClick={() => removeRow(row.id)}
-                      className="glass-button-danger rounded-xl h-11 w-11 grid place-items-center"
+                      className={`glass-button-danger rounded-xl h-11 w-11 grid place-items-center ${
+                        royaltyMode === "with" ? "mt-[17px]" : ""
+                      }`}
                       aria-label="Remove material"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -347,6 +430,7 @@ function QuotationPage() {
               address={address}
               paymentDays={Number(paymentDays) || 15}
               items={items}
+              royaltyEnabled={royaltyMode === "with"}
             />
           </div>
         </motion.section>

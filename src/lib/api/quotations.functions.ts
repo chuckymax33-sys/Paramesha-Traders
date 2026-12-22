@@ -12,6 +12,7 @@ const quotationSchema = z.object({
       z.object({
         material: z.string().trim().min(1),
         rate: z.number().nonnegative(),
+        royaltyRate: z.number().nonnegative().optional(),
       }),
     )
     .min(1),

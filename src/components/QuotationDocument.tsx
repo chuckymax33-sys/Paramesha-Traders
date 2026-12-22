@@ -7,6 +7,7 @@ type QuotationDocumentProps = {
   address: string;
   paymentDays: number;
   items: QuotationItem[];
+  royaltyEnabled?: boolean;
 };
 
 export function QuotationDocument({
@@ -16,6 +17,7 @@ export function QuotationDocument({
   address,
   paymentDays,
   items,
+  royaltyEnabled = false,
 }: QuotationDocumentProps) {
   return (
     <div className="quotation-preview bg-white text-slate-900 p-6 sm:p-8 print:p-0">
@@ -52,7 +54,14 @@ export function QuotationDocument({
                 <tr>
                   <th className="number-column">No.</th>
                   <th>Material</th>
-                  <th className="rate-column">Rate / Ton</th>
+                  {royaltyEnabled ? (
+                    <>
+                      <th className="rate-column">Without Royalty</th>
+                      <th className="rate-column">With Royalty</th>
+                    </>
+                  ) : (
+                    <th className="rate-column">Rate / Ton</th>
+                  )}
                 </tr>
               </thead>
               <tbody>
@@ -63,6 +72,11 @@ export function QuotationDocument({
                     <td className="rate-cell">
                       ₹{item.rate} <span>/ TON</span>
                     </td>
+                    {royaltyEnabled && (
+                      <td className="rate-cell">
+                        ₹{item.royaltyRate ?? 0} <span>/ TON</span>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

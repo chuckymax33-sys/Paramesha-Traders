@@ -41,6 +41,7 @@ export type PrintedBill = {
 export type QuotationItem = {
   material: string;
   rate: number;
+  royaltyRate?: number;
 };
 
 export type Quotation = {
